@@ -36,8 +36,20 @@ def test_dashboard_endpoint_renders_ok(client):
 
 
 @pytest.mark.django_db
-def test_dashboard_template_contains_read_only_three_switcher_layout(client):
-    """Milestone 3B renders three logical switcher cards and Other Outputs."""
+def test_dashboard_sample_is_limited_to_loopback(client):
+    local = client.get('/atem/dashboard/?sample=1')
+    assert local.context['visual_preview'] is True
+    assert ' data-dashboard-preview class=' in local.content.decode('utf-8')
+    assert 'production_dashboard_sample.js' in local.content.decode('utf-8')
+
+    remote = client.get('/atem/dashboard/?sample=1', REMOTE_ADDR='192.0.2.5')
+    assert remote.context['visual_preview'] is False
+    assert ' data-dashboard-preview class=' not in remote.content.decode('utf-8')
+
+
+@pytest.mark.django_db
+def test_dashboard_template_contains_single_virtual_and_additional_outputs_column(client):
+    """The dashboard keeps one virtual card and Additional Outputs in the grid."""
     response = client.get('/atem/dashboard/', {'ip': '192.168.1.114'})
     content = response.content.decode('utf-8')
 
@@ -45,7 +57,7 @@ def test_dashboard_template_contains_read_only_three_switcher_layout(client):
     assert 'Production Dashboard' in content
     assert 'Full Switcher' in content
 
-    # Hardware M/E and two virtual switchers are separate from output cards.
+    # Hardware M/E and the virtual switcher are separate from output cards.
     assert 'HARDWARE M/E' in content
     assert 'Observed M/E Program' not in content
     assert 'Observed M/E Preview' not in content
@@ -73,19 +85,27 @@ def test_dashboard_template_contains_read_only_three_switcher_layout(client):
     assert 'border-success/40' not in content
     assert 'text-xs font-bold uppercase text-success mb-1">STAGED FOR TARGET' in content
     assert 'text-xs font-bold uppercase text-success">LIVE ON TARGET' in content
+    assert content.index('>Program</span>') < content.index('>Preview</div>')
+    assert content.index('>LIVE ON TARGET</span>') < content.index('>STAGED FOR TARGET</div>')
+    assert '--dashboard-bus-button-width: 6.5rem' in content
+    assert '.take-all-card .btn-error { width: var(--dashboard-bus-button-width); }' in content
     assert 'Saved Preview' not in content
     assert 'Saved Program target' not in content
     assert 'Logical selection; does not change hardware routing.' not in content
     assert 'getSourceNameById(view.group.' not in content
     assert 'M/E transition status' not in content
-    assert content.index('virtual-switcher-area">') < content.index('x-for="view in virtualSwitcherViews"') < content.index('aria-label="TAKE ALL"') < content.index('aria-label="Unswitched Outputs"')
+    assert content.index('virtual-switcher-area">') < content.index('x-for="view in virtualSwitcherViews"') < content.index('aria-label="TAKE ALL"') < content.index('aria-label="Additional Outputs"')
+    assert 'unswitched-column" aria-label="Additional Outputs"' in content
+    assert 'other-output-list-inner flex flex-col' in content
+    assert 'button.source.long || button.source.short' in content
     assert 'class="btn btn-error font-bold" :disabled="!!takeAllReason()"' in content
     assert '>Operation:</span>' not in content
     assert 'Blocked before dispatch.' in content
-    assert 'Unswitched Outputs' in content
+    assert 'Additional Outputs' in content
     assert '.route-source-grid { display: grid; grid-template-columns: repeat(4, 3.125rem);' in content
     assert 'badge badge-sm badge-primary unswitched-output-badge shrink-0">OUTPUT</span>' in content
     assert 'aria-labelledby="primary-keyers-heading"' in content
+    assert 'x-text="keyer.keySourceLabel"' in content
     assert '@click="selectVirtualProgram(view.key, button.source.source)"' in content
     assert 'take-all-primary-action' not in content
     assert 'getSourceNameById(outputSourceId(output))' in content

@@ -1,4 +1,8 @@
 # ATEM Control Dashboard
+
+**Formatting decision, 2026-11-29:** Name the third-column section Additional Outputs. Show Program/Live above Preview/Staged in Primary and Virtual cards. Source buttons and TAKE ALL share one width, and source names wrap.
+
+**Layout decision, 2026-11-29:** The current production dashboard has Primary, one active Virtual Switcher, and vertically stacked Unswitched Outputs in a narrower third column. TAKE ALL sits below the Virtual Switcher within its column. Full source names wrap inside the Primary and Virtual source buttons. Older references below to a permanent Virtual Switcher 2 card and a horizontal Unswitched row describe the previous layout. The saved second-group schema remains for compatibility; a card appears only while legacy output assignments require explicit release, which leaves hardware routes unchanged.
 ## Product and Technical Blueprint — Version 0.7
 
 **Decision date:** November 17, 2026
@@ -148,7 +152,7 @@ Align all three panel bodies at the **top**. Each panel grows according to its o
 
 ### 4.5 TAKE ALL (Milestone 3D)
 
-On desktop, place TAKE ALL below both virtual switchers and stretch its card down to the bottom of Primary when the content fits. Stack the cards on narrow screens. Use the same red action style as CUT for the TAKE ALL button.
+On desktop, place TAKE ALL below the active virtual switcher in the same column. Place Unswitched Outputs vertically in a narrower third column. Stack the cards on narrow screens. Use the same red action style as CUT for the TAKE ALL button.
 
 TAKE ALL coordinates one guarded Primary CUT with Virtual Switcher 1 and 2 CUTs. It does not operate on Unswitched Outputs. Before dispatch, the server validates the active connection and protocol device identity, fresh raw state, current configuration revision, six-AUX installation topology, output ownership and routes, queued virtual sources, Primary transition state/key ties, and all conflicting pending operations. A failure in any required preflight check sends no command. Zero-output virtual groups are skipped and reported; the Primary action still participates.
 

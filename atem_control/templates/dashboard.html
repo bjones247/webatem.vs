@@ -14,6 +14,7 @@
 
 {% block extra_js %}
 {{ atem_equipment|json_script:"atem-equipment-data" }}
+{% if visual_preview %}<script src="{% static_v 'js/production_dashboard_sample.js' %}"></script>{% endif %}
 <script src="{% static_v 'js/production_dashboard.js' %}"></script>
 <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
 {% endblock %}

@@ -5,6 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.resolve(__dirname, '../../atem_control/static/js/production_dashboard.js'), 'utf8');
+const sampleSource = fs.readFileSync(path.resolve(__dirname, '../../atem_control/static/js/production_dashboard_sample.js'), 'utf8');
 
 function controller(window = {}) {
   let factory;
@@ -52,6 +53,26 @@ function hardware({ program = 1, preview = 2, aux3 = 1, meReason = null, auxReas
     },
   };
 }
+
+test('visual sample initializes populated cards without opening an ATEM socket', () => {
+  const window = {};
+  vm.runInNewContext(sampleSource, { window });
+  const { dashboard: d, sent } = controller(window);
+  d.$el = { hasAttribute: name => name === 'data-dashboard-preview' };
+  d.connectWebSocket = () => { throw new Error('ATEM socket must stay closed in sample mode'); };
+  d.init();
+  assert.equal(d.connected, true);
+  assert.equal(d.sources.length, 9);
+  assert.equal(d.sources[0].long, 'Lectern Camera');
+  assert.equal(d.primaryPreviewReason(3), '');
+  assert.equal(d.groupCutReason('virtual1'), '');
+  assert.deepEqual(Array.from(d.virtualSwitcherViews, view => view.key), ['virtual1']);
+  assert.equal(d.otherOutputViews.length, 3);
+  assert.equal(d.primarySwitcherOutputs.length, 1);
+  assert.equal(d.upstreamKeyers[0].keySourceLabel, 'Wide Stage Camera');
+  d.ws.send(JSON.stringify({ command: 'dashboard_take_all' }));
+  assert.deepEqual(sent, []);
+});
 
 test('macros run on a second press or Run, and Direct runs on the first press', () => {
   const { dashboard: d, sent } = controller();
@@ -488,6 +509,24 @@ test('one upstream keyer turns on then off after its own observed confirmations'
   assert.equal(d.upstreamKeyers[0].statusText, 'OFF AIR');
 });
 
+test('KEY label follows the observed key source and shows missing data plainly', () => {
+  const { dashboard: d } = controller();
+  const first = hardware();
+  first.mes[0].usk.data[0].key_source = 2;
+  d.updateState(first);
+  const keyer = d.upstreamKeyers[0];
+  assert.equal(keyer.keySourceLabel, 'Input 2');
+
+  const changed = hardware();
+  changed.mes[0].usk.data[0].key_source = 3;
+  d.updateState(changed);
+  assert.equal(d.upstreamKeyers[0], keyer);
+  assert.equal(keyer.keySourceLabel, 'Input 3');
+
+  d.updateState(hardware());
+  assert.equal(keyer.keySourceLabel, 'Not observed');
+});
+
 test('upstream keyers retain independent pending targets and reconcile separately', () => {
   const { dashboard: d, sent } = controller();
   d.updateState(hardware());
@@ -621,7 +660,7 @@ test('Milestone 3B custom names use revision-checked software config only', () =
     type: 'dashboard_config', deviceId: 'a'.repeat(32), revision: 4,
     config: { schemaVersion: 1, customNames: { primary: null, virtual1: null, virtual2: 'Studio Feed' }, preferences: {}, virtualSwitchers: {}, minimumPrimaryDestinations: true },
   });
-  assert.equal(d.virtualSwitcherViews[1].title, 'Studio Feed');
+  assert.deepEqual(Array.from(d.virtualSwitcherViews, view => view.key), ['virtual1']);
   assert.equal(d.switcherName('primary'), 'Primary Switcher');
   assert.equal(d.switcherName('virtual2'), 'Studio Feed');
   assert.equal(d.switcherName('other'), 'Unswitched');
@@ -636,6 +675,22 @@ test('Milestone 3B custom names use revision-checked software config only', () =
     config: { schemaVersion: 1, customNames: { primary: null, virtual1: 'Stage', virtual2: 'Studio Feed' }, preferences: {}, virtualSwitchers: {}, minimumPrimaryDestinations: true },
   });
   assert.equal(sent.some(message => ['dashboard_cut_me', 'dashboard_cut_aux', 'set_aux_output', 'cut'].includes(message.command)), false);
+});
+
+test('legacy virtual 2 assignments stay visible until explicitly released', () => {
+  const { dashboard: d, sent } = controller();
+  configureThreeC(d, { virtual2: [2] });
+  d.dashboardConfig.config.customNames.virtual2 = 'Old group';
+  sent.length = 0;
+  assert.equal(d.hasLegacyVirtual2Configuration, true);
+  assert.deepEqual(Array.from(d.virtualSwitcherViews, view => view.key), ['virtual1', 'virtual2']);
+  d.releaseLegacyVirtual2();
+  const save = sent.at(-1);
+  assert.equal(save.command, 'dashboard_config_update');
+  assert.deepEqual(save.config.virtualSwitchers.virtual2,
+    { outputs: [], previewSource: null, programTarget: null });
+  assert.equal(save.config.customNames.virtual2, null);
+  assert.equal(sent.some(message => message.command === 'dashboard_output_route'), false);
 });
 
 test('Milestone 3B reloads device config when the observed projection revision advances', () => {

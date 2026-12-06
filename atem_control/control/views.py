@@ -92,9 +92,11 @@ def atem_workspace(request):
 @ensure_csrf_cookie
 @access_required
 def atem_dashboard(request):
-    """Production Dashboard (3 physical outputs)."""
+    """Production Dashboard, with a loopback-only visual sample option."""
     return render(request, 'dashboard.html', {
         'initial_ip': request.GET.get('ip', ''),
+        'visual_preview': (request.GET.get('sample') == '1' and
+                           request.META.get('REMOTE_ADDR') in ('127.0.0.1', '::1')),
         **_page_context(request),
     })
 

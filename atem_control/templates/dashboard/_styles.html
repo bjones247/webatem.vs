@@ -1,43 +1,41 @@
 <style>
+    .production-dashboard { --dashboard-bus-button-width: 6.5rem; }
+    .production-dashboard[data-dashboard-preview] .btn:disabled { opacity: 1 !important; }
     .production-dashboard .switcher-grid { align-items: start; }
     .production-dashboard .switcher-card { min-width: 0; }
-    .production-dashboard .virtual-switcher-area { min-width: 0; }
+    .production-dashboard .virtual-switcher-area { min-width: 0; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 1024px) {
-        .production-dashboard .virtual-switcher-area {
-            grid-column: span 2;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: auto 1fr;
-            align-items: start;
-            align-self: stretch;
-        }
-        .production-dashboard .take-all-card { grid-column: 1 / -1; align-self: stretch; }
+        .production-dashboard .switcher-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 17rem; }
+        .production-dashboard .virtual-switcher-area { align-content: start; }
     }
-    .production-dashboard .route-card { flex: 0 0 15rem; width: 15rem; min-width: 0; }
+    .production-dashboard .unswitched-column { min-width: 0; }
+    .production-dashboard .route-card { width: 100%; min-width: 0; }
     .production-dashboard .unswitched-output-badge { background: #fef3c7; border-color: #fde68a; color: #713f12; }
     .production-dashboard .output-badge { background: #e5e7eb; border: 1px solid #9ca3af; color: #111827; font-family: var(--font-data, monospace); font-weight: 700; }
     .production-dashboard .primary-switcher-badge { background: #bbf7d0; border-color: #86efac; color: #14532d; }
     .production-dashboard .virtual-switcher-badge { background: #dc2626; border-color: #ef4444; color: white; }
     .production-dashboard .source-value { overflow-wrap: anywhere; }
     .production-dashboard .state-label { letter-spacing: .06em; }
-    .production-dashboard .other-output-list { overflow-x: auto; }
-    .production-dashboard .other-output-list-inner { min-width: max-content; }
+    .production-dashboard .other-output-list { min-width: 0; }
+    .production-dashboard .other-output-list-inner { min-width: 0; }
     .production-dashboard .switcher-source-bus { overflow-x: auto; padding: .2rem; }
     .production-dashboard .source-grid {
         display: grid;
-        grid-template-columns: repeat(var(--input-columns), minmax(2rem, 4rem)) .6rem
-            repeat(var(--middle-columns), minmax(2rem, 4rem)) .6rem
-            repeat(var(--right-columns), minmax(2rem, 4rem));
+        grid-template-columns: repeat(var(--input-columns), var(--dashboard-bus-button-width)) .6rem
+            repeat(var(--middle-columns), var(--dashboard-bus-button-width)) .6rem
+            repeat(var(--right-columns), var(--dashboard-bus-button-width));
         gap: .2rem;
     }
     .production-dashboard .source-grid .btn {
-        width: 100%; min-width: 0; min-height: 0; height: auto; aspect-ratio: 1;
-        padding: .125rem; font: 700 .75rem var(--font-data, monospace);
+        width: 100%; min-width: 0; min-height: 3.5rem; height: auto; white-space: normal;
+        padding: .25rem; font: 700 .75rem var(--font-data, monospace);
     }
-    .production-dashboard .source-grid .btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .production-dashboard .source-grid .btn span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; line-height: 1.2; }
     .production-dashboard .direct-mode-button { border-radius: .5rem; }
     .production-dashboard .btn.btn-live-source { background: #dc2626 !important; border-color: #ef4444 !important; color: white !important; box-shadow: 0 0 8px #dc262655; opacity: 1 !important; }
     .production-dashboard .btn-preview-source { background: #059669 !important; border-color: #10b981 !important; color: white !important; }
-    .production-dashboard .keyer-grid { grid-auto-columns: minmax(2rem, 4rem); }
+    .production-dashboard .keyer-grid { grid-auto-columns: var(--dashboard-bus-button-width); }
+    .production-dashboard .take-all-card .btn-error { width: var(--dashboard-bus-button-width); }
     .production-dashboard .primary-rate-input { width: 4.25rem; }
     .production-dashboard .primary-transition-row { margin-left: -10px; }
     .production-dashboard .primary-rate-control { margin-left: 5px; }

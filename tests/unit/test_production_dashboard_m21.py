@@ -1262,7 +1262,7 @@ window.addEventListener('load', async () => {
     const config = {schemaVersion: 1,
       virtualSwitchers: {
         virtual1: {outputs: [], previewSource: 2, programTarget: 1},
-        virtual2: {outputs: [], previewSource: 2, programTarget: 1},
+        virtual2: {outputs: [], previewSource: null, programTarget: null},
       }, customNames: {primary: null, virtual1: null, virtual2: null},
       minimumPrimaryDestinations: true, preferences: {}};
     dashboard.dashboardConfigDeviceId = deviceId;
@@ -1324,9 +1324,7 @@ window.addEventListener('load', async () => {
     await Alpine.nextTick();
     const assignmentFinished = !!saveCommand && !visible(assignmentDialog);
 
-    changeButton(cards[2]).click(); await Alpine.nextTick();
-    const virtualTwoOpened = visible(assignmentDialog) && dashboard.assignmentOwner === 'virtual2';
-    assignmentDialog.querySelector('.modal-action .btn-ghost').click(); await Alpine.nextTick();
+    const singleVirtualCard = cards.length === 2 && !root.querySelector('[aria-label="Virtual Switcher 2"]');
 
     const conflictState = makeState([90010, 90010, 2, 1, 2, 1]);
     conflictState.dashboardRouting.outputs[1].owner = 'primary';
@@ -1356,19 +1354,18 @@ window.addEventListener('load', async () => {
     const takeRoutes = [90010, 1, 2, 1, 2, 1];
     const takeState = makeState(takeRoutes);
     takeState.dashboardRouting.outputs[1].owner = 'virtual1';
-    takeState.dashboardRouting.outputs[2].owner = 'virtual2';
     takeState.dashboardRouting.groups.virtual1 = {outputIds: [2], routeStatus: 'uniform', liveSourceId: 1,
       previewSourceId: 2, previewSourceValid: true, savedProgramTargetId: 1, outputs: [takeState.dashboardRouting.outputs[1]]};
-    takeState.dashboardRouting.groups.virtual2 = {outputIds: [3], routeStatus: 'uniform', liveSourceId: 2,
-      previewSourceId: 1, previewSourceValid: true, savedProgramTargetId: 2, outputs: [takeState.dashboardRouting.outputs[2]]};
+    takeState.dashboardRouting.groups.virtual2 = {outputIds: [], routeStatus: 'empty', liveSourceId: null,
+      previewSourceId: null, previewSourceValid: true, savedProgramTargetId: null, outputs: []};
     dashboard.dashboardConfig.config.virtualSwitchers.virtual1 = {outputs: [1], previewSource: 2, programTarget: 1};
-    dashboard.dashboardConfig.config.virtualSwitchers.virtual2 = {outputs: [2], previewSource: 1, programTarget: 2};
+    dashboard.dashboardConfig.config.virtualSwitchers.virtual2 = {outputs: [], previewSource: null, programTarget: null};
     dashboard.updateState(takeState); await Alpine.nextTick();
     const liveStyle = button => ({background: getComputedStyle(button).backgroundColor,
       color: getComputedStyle(button).color, opacity: getComputedStyle(button).opacity,
       disabled: button.disabled});
-    const primaryLiveStyle = liveStyle(cards[0].querySelectorAll('.source-grid')[1].querySelector('.btn-live-source'));
-    const virtualLiveStyle = liveStyle(cards[1].querySelectorAll('.source-grid')[1].querySelector('.btn-live-source'));
+    const primaryLiveStyle = liveStyle(cards[0].querySelectorAll('.source-grid')[0].querySelector('.btn-live-source'));
+    const virtualLiveStyle = liveStyle(cards[1].querySelectorAll('.source-grid')[0].querySelector('.btn-live-source'));
     const outputBadgeStyle = {background: getComputedStyle(cards[0].querySelector('.output-badge')).backgroundColor,
       color: getComputedStyle(cards[0].querySelector('.output-badge')).color};
     const takeAllCard = root.querySelector('[aria-label="TAKE ALL"]');
@@ -1387,7 +1384,7 @@ window.addEventListener('load', async () => {
       primary: {ok: true, action: 'cut', command: 'cut', before: 1, target: 2, style: 0},
       virtual: {
         virtual1: {status: 'pending', target: 2, previous: 1, outcomes: [{channel: 1, ok: true}]},
-        virtual2: {status: 'pending', target: 1, previous: 2, outcomes: [{channel: 2, ok: true}]},
+        virtual2: {status: 'skipped', outcomes: []},
       }});
     await Alpine.nextTick();
     await new Promise(resolve => setTimeout(resolve, 50));
@@ -1396,7 +1393,13 @@ window.addEventListener('load', async () => {
       getComputedStyle(takeAllResultElement).display === 'none' &&
       !takeAllCard.textContent.includes('Review TAKE ALL results');
     const otherRow = root.querySelector('.other-output-list-inner');
-    const otherOverflow = getComputedStyle(otherRow.closest('.other-output-list')).overflowX;
+    const otherVertical = getComputedStyle(otherRow).flexDirection === 'column' &&
+      otherRow.closest('.unswitched-column')?.parentElement?.classList.contains('switcher-grid');
+    const thirdColumnNarrower = root.querySelector('.unswitched-column').getBoundingClientRect().width <
+      cards[1].getBoundingClientRect().width;
+    const takeAllInVirtualColumn = takeAllCard.parentElement === cards[1].parentElement;
+    const fullSourceNames = [...cards[0].querySelectorAll('.source-grid .btn span'),
+      ...cards[1].querySelectorAll('.source-grid .btn span')].some(span => span.textContent.includes('Input'));
     const otherDirectButtons = otherRow.querySelectorAll('.route-source-grid button').length > 0 &&
       otherRow.querySelectorAll('[aria-label*="Preview"], [aria-label*="Program"]').length === 0;
 
@@ -1404,13 +1407,14 @@ window.addEventListener('load', async () => {
       !['dashboard_config_get', 'dashboard_output_route', 'dashboard_config_update', 'dashboard_take_all'].includes(command.command));
     document.getElementById('result').textContent = JSON.stringify({
       primaryOpened, primaryReleaseReview, primaryReleaseCommand, primaryReleaseConfirmed,
-      virtualOneOpened, virtualTwoOpened, reviewedDiff, applyConnected,
+      virtualOneOpened, singleVirtualCard, reviewedDiff, applyConnected,
       assignmentFinished, alignmentDialogScoped, hardwareCommands,
       configUnavailableDisabled, configUnavailableReason,
       primaryCancelled, staleDisabled, staleReason, topologyDisabled, topologyReason,
       configErrorDisabled, configErrorReason, primaryOwnsConflictedOutput, conflictExcludedFromVirtual,
       primaryVisibilityDebug, takeAllReady, takeAllCommand, keyedTakeAllReady,
-      takeAllPendingWithoutResultPanel, otherOverflow, otherDirectButtons,
+      takeAllPendingWithoutResultPanel, otherVertical, thirdColumnNarrower,
+      takeAllInVirtualColumn, fullSourceNames, otherDirectButtons,
       primaryLiveStyle, virtualLiveStyle, outputBadgeStyle,
     });
   } catch (error) {
@@ -1434,7 +1438,7 @@ window.addEventListener('load', async () => {
         + f'<script defer src="{alpine_js}"></script>',
         encoding='utf-8')
     result = subprocess.run([
-        str(edge), '--headless', '--disable-gpu', '--no-first-run',
+        str(edge), '--headless', '--disable-gpu', '--no-first-run', '--window-size=1600,900',
         f'--user-data-dir={tmp_path / "edge-profile"}', '--virtual-time-budget=4000',
         '--dump-dom', fixture.as_uri(),
     ], capture_output=True, text=True, timeout=30)
@@ -1450,7 +1454,7 @@ window.addEventListener('load', async () => {
     assert observed['primaryReleaseCommand']['input_source'] == 1000
     assert observed['primaryReleaseConfirmed'] is True
     assert observed['virtualOneOpened'] is True
-    assert observed['virtualTwoOpened'] is True
+    assert observed['singleVirtualCard'] is True
     assert 'Route IN2' in observed['reviewedDiff']
     assert observed['applyConnected'] is True
     assert observed['assignmentFinished'] is True
@@ -1469,7 +1473,10 @@ window.addEventListener('load', async () => {
     assert observed['keyedTakeAllReady'] is True
     assert observed['takeAllCommand']['expected_key_states'] == {'0': False}
     assert observed['takeAllPendingWithoutResultPanel'] is True
-    assert observed['otherOverflow'] == 'auto'
+    assert observed['otherVertical'] is True
+    assert observed['thirdColumnNarrower'] is True
+    assert observed['takeAllInVirtualColumn'] is True
+    assert observed['fullSourceNames'] is True
     assert observed['otherDirectButtons'] is True
     for style in (observed['primaryLiveStyle'], observed['virtualLiveStyle']):
         assert style == {'background': 'rgb(220, 38, 38)', 'color': 'rgb(255, 255, 255)',

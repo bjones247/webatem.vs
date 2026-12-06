@@ -1,5 +1,13 @@
 # ATEM Dashboard — AI Project Handoff
 
+**Key source label (2026-11-29).** Each Primary upstream KEY button now shows the ATEM-reported `key_source` name beneath KEY n. Missing key-source state shows “Not observed”; it is never inferred from the fill source. The label follows external state updates and does not send commands.
+
+**Operator formatting update (2026-11-29).** The third-column heading is now Additional Outputs. In Primary and Virtual switcher cards, Program/Live is above Preview/Staged. Both source grids use fixed-width buttons matching TAKE ALL, with wrapped source names. The local `?sample=1` view shows the updated layout without a hardware connection.
+
+**Local visual sample (2026-11-29).** Open `/atem/dashboard/?sample=1` from loopback to see populated example sources and outputs for template work without an ATEM. The view injects static sample state and a no-op browser socket; it never opens WebATEM's ATEM WebSocket. It is visibly labeled as a sample, is not offered to remote clients, and makes no persisted settings or hardware changes. It is a visual preview, not device validation.
+
+**Single virtual switcher layout update (2026-11-29, offline only).** The production dashboard now shows Primary, Virtual Switcher 1, and a narrower third column of vertically stacked Unswitched Outputs. TAKE ALL sits below Virtual Switcher 1 within the middle column. Primary and virtual source buttons show full source names with wrapping. Virtual Switcher 2 remains in the saved schema for compatibility. If older settings still assign it outputs, its card stays visible until the operator explicitly releases those saved settings; that release sends no hardware route command. No physical ATEM validation has been performed for this layout.
+
 **Updated after operator review of output ownership and mixed routes.** [Blueprint v0.7](ATEM_Control_Dashboard_Blueprint.md) and [ADR 0001](adr/0001-three-logical-switchers.md) describe the current model. Physical rehearsal remains a separate operator-approved step.
 
 The shared ATEM monitor now gives confirmed M/E Program routes exclusive Primary ownership and retires old virtual claims with a revision-checked settings update. In-flight route operations keep their original destinations and confirmation status. Dashboard Primary release routes to verified Color Bars after review. The first output in an empty virtual group with no saved target adopts its current routable feed. An external ordinary source change retains the virtual assignment and shows a warning beside CUT. Deliberate CUT and TAKE ALL use a per-output route baseline and clear Preview after a successful mixed take. They skip outputs already on the staged source and retain the staged source when the take only partially succeeds.

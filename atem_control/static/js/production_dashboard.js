@@ -170,6 +170,10 @@ document.addEventListener('alpine:init', () => {
         workspaceDeviceId: null,
 
         init() {
+            if (this.$el?.hasAttribute('data-dashboard-preview')) {
+                this.loadVisualSample();
+                return;
+            }
             if (this.$el?.hasAttribute('data-webatem-workspace')) {
                 this.$watch('$store.atem.currentIP', () => this.syncWorkspaceConnection());
                 this.$watch('$store.atem.connected && !$store.atem.switcherAway', () => this.syncWorkspaceConnection());
@@ -214,6 +218,20 @@ document.addEventListener('alpine:init', () => {
                     try { this.ws.close(); } catch (e) {}
                 }
             });
+        },
+
+        loadVisualSample() {
+            const sample = window.dashboardVisualSample;
+            if (!sample) {
+                this.statusMessage = 'Sample display data is unavailable.';
+                return;
+            }
+            // This local sink is deliberately independent of WebATEM's socket.
+            this.ws = { readyState: WebSocket.OPEN, send() {}, close() {} };
+            this.dashboardConfigDeviceId = sample.config.deviceId;
+            this.dashboardConfig = sample.config;
+            this.updateState(sample.state);
+            this.statusMessage = 'Sample display only';
         },
 
         syncWorkspaceConnection() {
@@ -817,6 +835,8 @@ document.addEventListener('alpine:init', () => {
                 const fillSourceId = keyData.fill_source ?? null;
                 const fillSource = this.sources.find(s => s.source === fillSourceId);
                 const fillLabel = fillSource ? (fillSource.short || fillSource.long || `IN ${fillSourceId}`) : (fillSourceId !== null ? `Src ${fillSourceId}` : 'None');
+                const keySourceId = keyData.key_source ?? null;
+                const keySourceLabel = keySourceId === null ? 'Not observed' : this.getSourceNameById(keySourceId);
 
                 // Preserve pending state across reconcile
                 const existing = previous.find(k => k.keyIndex === i);
@@ -846,6 +866,8 @@ document.addEventListener('alpine:init', () => {
                     statusText: onAir === null ? 'UNKNOWN' : (onAir ? 'ON AIR' : 'OFF AIR'),
                     fillSourceId: fillSourceId,
                     fillLabel: fillLabel,
+                    keySourceId: keySourceId,
+                    keySourceLabel: keySourceLabel,
                     pending: pending,
                     unconfirmed: unconfirmed,
                     disabledReason: disabledReason,
@@ -1443,7 +1465,10 @@ document.addEventListener('alpine:init', () => {
 
         get virtualSwitcherViews() {
             const projection = this.routingProjection;
-            return ['virtual1', 'virtual2'].map(key => {
+            const legacyAssigned = (this.dashboardConfigDeviceId === projection?.deviceId &&
+                this.dashboardConfig?.config?.virtualSwitchers?.virtual2?.outputs?.length > 0) ||
+                this.routingProjection?.groups?.virtual2?.outputIds?.length > 0;
+            return ['virtual1', ...(legacyAssigned ? ['virtual2'] : [])].map(key => {
                 const group = projection?.groups?.[key] || {};
                 return {
                     key,
@@ -1455,6 +1480,21 @@ document.addEventListener('alpine:init', () => {
                     invalidAssignments: this.invalidAssignmentsFor(key),
                 };
             });
+        },
+
+        get hasLegacyVirtual2Configuration() {
+            if (this.dashboardConfigDeviceId !== this.routingProjection?.deviceId) return false;
+            const group = this.dashboardConfig?.config?.virtualSwitchers?.virtual2;
+            return !!group && (group.outputs?.length > 0 || group.previewSource != null ||
+                group.programTarget != null || this.dashboardConfig.config.customNames?.virtual2 != null);
+        },
+
+        releaseLegacyVirtual2() {
+            if (!this.hasLegacyVirtual2Configuration || this.assignmentChangeReason()) return;
+            const config = JSON.parse(JSON.stringify(this.dashboardConfig.config));
+            config.virtualSwitchers.virtual2 = { outputs: [], previewSource: null, programTarget: null };
+            config.customNames.virtual2 = null;
+            this.sendDashboardConfig(config, 'release-legacy-virtual2');
         },
 
         get otherOutputViews() {
